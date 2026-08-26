@@ -1,6 +1,6 @@
-# OneBusAway MapLibre nightly builds
+# OneBusAway MapLibre weekly builds
 
-Unofficial nightly APKs of the **`maplibre`** flavor of
+Unofficial weekly APKs of the **`maplibre`** flavor of
 [OneBusAway for Android](https://github.com/OneBusAway/onebusaway-android) — the build that renders
 maps with [MapLibre GL Native](https://maplibre.org/) and OpenFreeMap tiles instead of Google Maps.
 
@@ -14,14 +14,21 @@ distribution channel appears.
 Grab the APK from the [latest release](../../releases) and sideload it. Every release is marked a
 prerelease, because that is what it is.
 
+> **Upgrading from a build before the weekly switch?** The application ID changed from
+> `…maplibre.nightly` to `…maplibre.unofficial` when this repo moved off a nightly schedule. Android
+> treats that as a different app, so the new APK installs beside the old one instead of upgrading
+> it. Uninstall the old **OneBusAway (Libre)** first; its settings and starred stops do not carry
+> over, and this is a one-time break — the new ID says nothing about cadence, so it will not move
+> again.
+
 Read this first:
 
 - **It is signed with this repo's key**, not the OneBusAway project's.
-- **Its application ID is suffixed** (`…seattlebusbot.maplibre.nightly`), so it installs *alongside*
-  the Play Store app and appears in your launcher as **OneBusAway (Libre)**. It does not upgrade
-  the official app, and it inherits none of its data or settings.
+- **Its application ID is suffixed** (`…seattlebusbot.maplibre.unofficial`), so it installs
+  *alongside* the Play Store app and appears in your launcher as **OneBusAway (Libre)**. It does not
+  upgrade the official app, and it inherits none of its data or settings.
 - **There is no migration path back.** Moving to the official app later means starting fresh.
-- **It is built from unreviewed upstream `main`.** Some nights will be broken.
+- **It is built from unreviewed upstream `main`.** Some weeks will be broken.
 - **Crash reporting and push notifications don't work.** Firebase is deliberately pointed at a
   placeholder project so these builds never report into the OneBusAway project's Analytics and
   Crashlytics. Nothing is collected about you by these builds; nothing useful reaches anyone if one
@@ -31,11 +38,11 @@ Read this first:
 
 ## How it works
 
-`.github/workflows/nightly.yml` runs at 8pm Pacific:
+`.github/workflows/weekly.yml` runs Sunday at 5:17pm Pacific:
 
 1. Resolves upstream `main`, and exits early if that commit was already released.
 2. Checks upstream out fresh (nothing is forked or vendored here).
-3. Runs `scripts/patch-nightly.sh` to apply the app ID suffix and the rename.
+3. Runs `scripts/patch-weekly.sh` to apply the app ID suffix and the rename.
 4. Builds `:onebusaway-android:assembleObaMaplibreRelease` on `ubuntu-latest` with JDK 21, mirroring
    upstream's own CI.
 5. Verifies the APK is actually signed, then publishes it as a dated prerelease and prunes all but
@@ -46,7 +53,9 @@ the build rather than silently shipping an APK that impersonates the official ap
 
 ## Setup
 
-Required repo secrets:
+Required repo secrets. The `NIGHTLY_` prefix is historical, from when this ran nightly — the names
+are internal to repo settings, and renaming them would break the build until all four were
+re-created, so they were left alone:
 
 | Secret | |
 |---|---|
@@ -60,7 +69,7 @@ Aliases aren't sensitive, and making one a secret causes Actions to redact that 
 appears in a log, which is miserable to debug when the alias is a common word.
 
 Generate the keystore once and **back it up** — if it is lost, every user has to uninstall and
-reinstall to keep receiving nightlies:
+reinstall to keep receiving builds:
 
 ```sh
 keytool -genkeypair -v -keystore nightly.jks -alias nightly \

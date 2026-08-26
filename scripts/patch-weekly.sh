@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# Differentiate a fresh onebusaway-android checkout so the nightly APK can live alongside the
+# Differentiate a fresh onebusaway-android checkout so the unofficial APK can live alongside the
 # official Play Store build instead of colliding with it.
 #
 # Two things collide otherwise:
@@ -12,15 +12,18 @@
 # Every edit below asserts its target exists before touching it. If upstream restructures, this
 # script must fail the build rather than quietly ship an APK that claims to be the real app.
 #
-# Usage: patch-nightly.sh <path-to-upstream-checkout>
+# Usage: patch-weekly.sh <path-to-upstream-checkout>
 
 set -euo pipefail
 
-readonly APP_ID_SUFFIX=".maplibre.nightly"
-readonly VERSION_NAME_SUFFIX="-maplibre-nightly"
+# Deliberately says nothing about cadence. The applicationId is the app's identity to Android:
+# changing it strands every existing install as an orphaned second app, so this must be a name that
+# survives a schedule change. (It moved from `.maplibre.nightly` once, when the build went weekly.)
+readonly APP_ID_SUFFIX=".maplibre.unofficial"
+readonly VERSION_NAME_SUFFIX="-maplibre-unofficial"
 readonly APP_NAME="OneBusAway (Libre)"
 
-die() { echo "patch-nightly: $*" >&2; exit 1; }
+die() { echo "patch-weekly: $*" >&2; exit 1; }
 
 [ $# -eq 1 ] || die "usage: $0 <path-to-upstream-checkout>"
 readonly ROOT="$1"
@@ -81,7 +84,7 @@ android {
     }
 }
 EOF
-echo "patch-nightly: applied applicationIdSuffix=$APP_ID_SUFFIX versionNameSuffix=$VERSION_NAME_SUFFIX"
+echo "patch-weekly: applied applicationIdSuffix=$APP_ID_SUFFIX versionNameSuffix=$VERSION_NAME_SUFFIX"
 
 # --- 2. app_name ---------------------------------------------------------------------------------
 #
@@ -96,7 +99,7 @@ for f in "${name_files[@]}"; do
     grep -qF ">$APP_NAME</string>" "$f" ||
         die "app_name rewrite did not take effect in $f"
 done
-echo "patch-nightly: renamed app_name to '$APP_NAME' in ${#name_files[@]} file(s)"
+echo "patch-weekly: renamed app_name to '$APP_NAME' in ${#name_files[@]} file(s)"
 
 # --- 3. Firebase ---------------------------------------------------------------------------------
 #
@@ -106,18 +109,18 @@ echo "patch-nightly: renamed app_name to '$APP_NAME' in ${#name_files[@]} file(s
 #      ours is suffixed. That's what broke the first run of this workflow.
 #   2. Upstream's file points at the real OneBusAway Firebase project. Reusing it would send crash
 #      reports and analytics from unofficial builds of patched source into the maintainers'
-#      dashboards — data they can't reproduce and didn't ask for, at nightly-distribution scale.
+#      dashboards — data they can't reproduce and didn't ask for, at public-distribution scale.
 #
 # So: a self-consistent placeholder project owned by nobody. Firebase initializes normally (no
 # startup crash), and Analytics/Crashlytics/Messaging simply have nowhere to talk to. Push
-# notifications and crash reporting do not work in nightly builds. That is the intended trade.
+# notifications and crash reporting do not work in these builds. That is the intended trade.
 
 cat > "$GOOGLE_SERVICES" <<EOF
 {
   "project_info": {
     "project_number": "000000000000",
-    "project_id": "onebusaway-maplibre-nightly-placeholder",
-    "storage_bucket": "onebusaway-maplibre-nightly-placeholder.appspot.com"
+    "project_id": "onebusaway-maplibre-placeholder",
+    "storage_bucket": "onebusaway-maplibre-placeholder.appspot.com"
   },
   "client": [
     {
@@ -145,4 +148,4 @@ cat > "$GOOGLE_SERVICES" <<EOF
 EOF
 python3 -c "import json,sys; json.load(open(sys.argv[1]))" "$GOOGLE_SERVICES" ||
     die "generated $GOOGLE_SERVICES is not valid JSON"
-echo "patch-nightly: replaced google-services.json with a placeholder for $PACKAGE_NAME"
+echo "patch-weekly: replaced google-services.json with a placeholder for $PACKAGE_NAME"
